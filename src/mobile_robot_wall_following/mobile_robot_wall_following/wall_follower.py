@@ -175,7 +175,7 @@ class WallFollower(Node):
 
     def log_sensor_values(self):
         """Log the latest front and right distances."""
-        if not self.first_scan_received or self.experiment_finished:
+        if not self.first_scan_received:
             return
 
         front = self.distance_front
