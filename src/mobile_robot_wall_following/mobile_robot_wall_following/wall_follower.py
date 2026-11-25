@@ -20,11 +20,6 @@ class WallFollower(Node):
         self.previous_position = None
         self.traveled_distance = 0.0
 
-        self.correction_start_distance = None
-        self.correction_start_time = None
-        self.left_parallel_band = False
-        self.experiment_finished = False        
-
         self.odom_subscription = self.create_subscription(
             Odometry,
             "/odom",
@@ -72,38 +67,38 @@ class WallFollower(Node):
         if self.distance_right is None or self.hit is None:
             return command
 
-        target_distance = 0.80
-        distance_tolerance = 0.05
-        front_turn_distance = 2.0
-
-        straight_speed = 0.10
-        turn_speed = 0.06
-        turn_rate = 0.10
-
         wall_infront = self.distance_front is not None
 
-        _, angle = self.hit
+        hit_distance, hit_angle = self.hit
 
         target_angle = math.radians(-90)
         angle_tolerance = math.radians(10)
 
-        if wall_infront and (self.distance_front < front_turn_distance):
+        straight_speed = 0.10
+        turn_speed = 0.08
+        turn_rate = 0.07
+        # reduced_turn_rate = turn_rate / 3.0
+        # target_distance = 0.80
+        # distance_tolerance = 0.05
+        distance_front_tolerance = 2.0  
+
+        if (
+            hit_angle < target_angle - angle_tolerance
+            or hit_angle > target_angle + angle_tolerance
+            or (
+                wall_infront 
+                and self.distance_front < distance_front_tolerance
+            )
+        ):
+            # Stop
+            pass
+        elif hit_angle > target_angle + angle_tolerance / 10:
             # Turn left.
+            command.angular.z = turn_rate
             command.linear.x = turn_speed
-            command.angular.z = turn_rate          
-        elif self.distance_right < target_distance - distance_tolerance:
-            # Turn left.
-            if target_angle - angle_tolerance < angle:
-                command.angular.z = turn_rate / 3.0
-            else:
-                command.angular.z = turn_rate
-            command.linear.x = turn_speed
-        elif self.distance_right > target_distance + distance_tolerance:
+        elif hit_angle < target_angle - angle_tolerance / 10:
             # Turn right.
-            if target_angle + angle_tolerance < angle:
-                command.angular.z = -turn_rate / 3.0
-            else:
-                command.angular.z = -turn_rate
+            command.angular.z = -turn_rate
             command.linear.x = turn_speed
         else:
             command.linear.x = straight_speed
@@ -129,26 +124,6 @@ class WallFollower(Node):
 
         return min_distance, min_distance_angle
 
-    def turn_toward_wall(self, angle, angle_tolerance, command):
-        """Set the angular velocity to turn toward the wall if needed."""
-        turn_rate = 0.10
-
-        if angle > angle_tolerance:
-            command.angular.z = turn_rate
-        elif angle < -angle_tolerance:
-            command.angular.z = -turn_rate
-
-    def drive_to_wall(self, distance, command):
-        """Set the forward or reverse velocity if outside the target distance band."""
-        straight_speed = 0.10
-        target_distance = 0.80
-        distance_tolerance = 0.03
-
-        if distance > target_distance + distance_tolerance:
-            command.linear.x = straight_speed
-        elif distance < target_distance - distance_tolerance:
-            command.linear.x = -straight_speed
-
     def sector_distance(self, msg, min_deg, max_deg):
         """Return the shortest valid distance in the given degree range, or None."""
         min_angle = math.radians(min_deg)
@@ -171,39 +146,6 @@ class WallFollower(Node):
 
         return min_distance
 
-    def update_experiment(self, command, stamp):
-        """Measure the distance and time from the first right turn to realignment."""
-        if self.hit is None or self.previous_position is None:
-            return
-
-        scan_time = stamp.sec + stamp.nanosec / 1_000_000_000
-        wall_distance, angle = self.hit
-        is_parallel = abs(angle - math.radians(-90)) <= math.radians(3)
-
-        if self.correction_start_distance is None:
-            if command.angular.z < 0.0:
-                self.correction_start_distance = self.traveled_distance
-                self.correction_start_time = scan_time
-            return
-
-        if not is_parallel:
-            self.left_parallel_band = True
-            return
-
-        if self.left_parallel_band:
-            correction_distance = (
-                self.traveled_distance - self.correction_start_distance
-            )
-            elapsed_seconds = scan_time - self.correction_start_time
-
-            self.get_logger().info(
-                f"Parallel again after {correction_distance:.3f} m "
-                f"and {elapsed_seconds:.1f} s; "
-                f"wall distance: {wall_distance:.3f} m; "
-                f"hit angle: {math.degrees(angle):.1f}°"
-            )
-            self.experiment_finished = True
-
     def scan_callback(self, msg):
         """Process the scan and publish one velocity command."""
         if not self.first_scan_received:
@@ -225,15 +167,10 @@ class WallFollower(Node):
         self.distance_right = self.sector_distance(
             msg, min_deg_right, max_deg_right)
 
-        command = Twist()
-
-        if self.previous_position is not None and not self.experiment_finished:
-            command = self.follow_wall()
-            self.update_experiment(command, msg.header.stamp)
-
-            if self.experiment_finished:
-                command = Twist()
+        # command = Twist()
         
+        command = self.follow_wall()
+
         self.velocity_publisher.publish(command)
 
     def log_sensor_values(self):
