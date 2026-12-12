@@ -78,20 +78,33 @@ class WallFollower(Node):
         turn_speed = 0.08
         turn_rate = 0.07
         # reduced_turn_rate = turn_rate / 3.0
-        # target_distance = 0.80
-        # distance_tolerance = 0.05
-        distance_front_tolerance = 2.0  
+        target_distance = 0.80
+        max_distance_tolerance = 0.20
+        min_distance_tolerance = 0.05
+        distance_front_tolerance = 2.0
 
         if (
             hit_angle < target_angle - angle_tolerance
             or hit_angle > target_angle + angle_tolerance
             or (
-                wall_infront 
+                wall_infront
                 and self.distance_front < distance_front_tolerance
             )
+            or hit_distance > target_distance + max_distance_tolerance
+            or hit_distance < target_distance - max_distance_tolerance
         ):
             # Stop
             pass
+        elif hit_distance < target_distance - min_distance_tolerance:
+            if hit_angle > target_angle - angle_tolerance / 2:
+                # Turn left
+                command.angular.z = turn_rate
+            command.linear.x = turn_speed
+        elif hit_distance > target_distance + min_distance_tolerance:
+            if hit_angle < target_angle + angle_tolerance / 2:
+                # Turn right
+                command.angular.z = -turn_rate
+            command.linear.x = turn_speed
         elif hit_angle > target_angle + angle_tolerance / 10:
             # Turn left.
             command.angular.z = turn_rate
