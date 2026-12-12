@@ -60,8 +60,8 @@ class WallFollower(Node):
 
         self.previous_position = (x, y)
 
-    def follow_wall(self):
-        """Return a velocity command from the latest scan distances."""
+    def follow_right_wall(self):
+        """Return a velocity command for following the wall on the right."""
         command = Twist()
 
         if self.distance_right is None or self.hit is None:
@@ -118,46 +118,32 @@ class WallFollower(Node):
 
         return command
 
-    def closest_hit(self, msg):
-        """Return the nearest valid hit as (distance, angle in radians), or None."""
-        min_distance = float('inf')
-
-        for i, distance in enumerate(msg.ranges):
-            if (
-                msg.range_min <= distance <= msg.range_max
-                and distance < min_distance
-            ):
-                min_distance = distance
-                min_distance_index = i
-
-        if min_distance == float('inf'):
-            return None
-
-        min_distance_angle = msg.angle_min + min_distance_index * msg.angle_increment
-
-        return min_distance, min_distance_angle
-
-    def sector_distance(self, msg, min_deg, max_deg):
-        """Return the shortest valid distance in the given degree range, or None."""
+    def closest_hit(self, msg, min_deg, max_deg):
+        """Return the nearest valid hit as (distance, angle in radians), 
+        or None in the given degree range."""
+        
         min_angle = math.radians(min_deg)
         max_angle = math.radians(max_deg)
-
-        min_distance = float('inf')
+        
+        hit_distance = float('inf')
+        hit_angle = None
 
         for i, distance in enumerate(msg.ranges):
+
             curr_angle = msg.angle_min + i * msg.angle_increment
 
             if (
                 min_angle <= curr_angle <= max_angle
                 and msg.range_min <= distance <= msg.range_max
-                and distance < min_distance
+                and distance < hit_distance
             ):
-                    min_distance = distance
+                hit_distance = distance
+                hit_angle = curr_angle
 
-        if min_distance == float('inf'):
+        if hit_angle is None:
             return None
 
-        return min_distance
+        return hit_distance, hit_angle
 
     def scan_callback(self, msg):
         """Process the scan and publish one velocity command."""
@@ -168,21 +154,22 @@ class WallFollower(Node):
             )
             self.first_scan_received = True
 
-        self.hit = self.closest_hit(msg)
+        # min_deg_front = -5.0
+        # max_deg_front = 5.0
+        # min_deg_right = -95.0
+        # max_deg_right = -85.0
 
-        min_deg_front = -5.0
-        max_deg_front = 5.0
-        min_deg_right = -95.0
-        max_deg_right = -85.0
+        self.hit = self.closest_hit(msg, -120.0, -60.0)
 
-        self.distance_front = self.sector_distance(
-            msg, min_deg_front, max_deg_front)
-        self.distance_right = self.sector_distance(
-            msg, min_deg_right, max_deg_right)
+        front_hit = self.closest_hit(msg, -5.0, 5.0)
+        self.distance_front = front_hit[0] if front_hit is not None else None
+
+        right_hit = self.closest_hit(msg, -95.0, -85.0)
+        self.distance_right = right_hit[0] if right_hit is not None else None
 
         # command = Twist()
         
-        command = self.follow_wall()
+        command = self.follow_right_wall()
 
         self.velocity_publisher.publish(command)
 
