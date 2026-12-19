@@ -15,3 +15,13 @@ left, it still followed the wall on the right.
 
 Next: Test a 90° right turn in Gazebo and observe how the controller
 responds at the corner.
+
+## 2026-12-19
+
+Completed the first 90° right-hand corner test. Widened the accepted LiDAR
+bearing and distance ranges and increased the turn rate from 0.07 to 0.10 rad/s.
+The robot rounded the corner and followed the second wall to its end.
+
+Next: Build a closed rectangular wall loop in Gazebo 
+and check whether the robot completes a full lap around the outside,
+keeping the wall on its right through all four corners.

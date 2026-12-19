@@ -65,6 +65,7 @@ class WallFollower(Node):
         command = Twist()
 
         if self.distance_right is None or self.hit is None:
+            # Stop
             return command
 
         wall_infront = self.distance_front is not None
@@ -72,25 +73,29 @@ class WallFollower(Node):
         hit_distance, hit_angle = self.hit
 
         target_angle = math.radians(-90)
+        angle_tolerance_right_edge = math.radians(20)
         angle_tolerance = math.radians(10)
 
         straight_speed = 0.10
         turn_speed = 0.08
-        turn_rate = 0.07
-        # reduced_turn_rate = turn_rate / 3.0
+        turn_rate = 0.10
+        # before right-edge trials
+        # turn_rate = 0.07
+
         target_distance = 0.80
         max_distance_tolerance = 0.20
+        max_distance_tolerance_right_edge = 0.45
         min_distance_tolerance = 0.05
         distance_front_tolerance = 2.0
 
         if (
-            hit_angle < target_angle - angle_tolerance
+            hit_angle < target_angle - angle_tolerance_right_edge
             or hit_angle > target_angle + angle_tolerance
             or (
                 wall_infront
                 and self.distance_front < distance_front_tolerance
             )
-            or hit_distance > target_distance + max_distance_tolerance
+            or hit_distance > target_distance + max_distance_tolerance_right_edge
             or hit_distance < target_distance - max_distance_tolerance
         ):
             # Stop
