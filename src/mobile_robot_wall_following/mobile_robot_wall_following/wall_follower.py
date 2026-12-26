@@ -76,11 +76,14 @@ class WallFollower(Node):
         angle_tolerance_right_edge = math.radians(20)
         angle_tolerance = math.radians(10)
 
-        straight_speed = 0.10
-        turn_speed = 0.08
-        turn_rate = 0.10
-        # before right-edge trials
-        # turn_rate = 0.07
+        # Speed settings before trials
+        # straight_speed = 0.10
+        # turn_speed = 0.08
+        # turn_rate = 0.10
+
+        straight_speed = 0.16
+        turn_speed = 0.14
+        turn_rate = 0.20
 
         target_distance = 0.80
         max_distance_tolerance = 0.20

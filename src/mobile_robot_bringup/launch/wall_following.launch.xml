@@ -3,7 +3,7 @@
     <let name="urdf_path" value="$(find-pkg-share mobile_robot_description)/urdf/mobile_robot.urdf.xacro" />
     <let name="gazebo_config_path" 
         value="$(find-pkg-share mobile_robot_bringup)/config/wall_following_bridge.yaml" />
-    <let name="world_path" value="$(find-pkg-share mobile_robot_bringup)/worlds/wall_following.sdf" />
+    <let name="world_path" value="$(find-pkg-share mobile_robot_bringup)/worlds/wall_following_outer_loop.sdf" />
 
     <node pkg="robot_state_publisher" exec="robot_state_publisher">
         <param name="robot_description" 
@@ -16,7 +16,7 @@
     </include>
 
     <node pkg="ros_gz_sim" exec="create" 
-        args="-topic robot_description -x -2.0 -y +0.15 -z 0.0 -Y 0.0" />
+        args="-topic robot_description -x 0.0 -y +0.15 -z 0.0 -Y 0.0" />
 
     <node pkg="ros_gz_bridge" exec="parameter_bridge">
         <param name="config_file"

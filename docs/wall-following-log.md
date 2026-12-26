@@ -25,3 +25,16 @@ The robot rounded the corner and followed the second wall to its end.
 Next: Build a closed rectangular wall loop in Gazebo 
 and check whether the robot completes a full lap around the outside,
 keeping the wall on its right through all four corners.
+
+## 2026-12-26
+
+Built a closed loop with four 3 m walls. Starting halfway along the first
+wall (x = 0.0 m), the robot completed a full lap with the wall on its
+right. The straight speed was 0.16 m/s, and the cornering commands were
+0.14 m/s forward speed and 0.20 rad/s turn rate.
+
+Next: Keep the outer loop as a test world and build a separate world
+with a 90° inside corner. Run the current controller unchanged and
+check whether it stops when the front LiDAR sector detects the
+cross wall. The goal is to turn left and continue following the
+wall on the right.
